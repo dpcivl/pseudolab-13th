@@ -1,12 +1,14 @@
 # DECISIONS — Manufacturing AX Fieldbook
 
-> 상태: **승인됨** · 승인일 2026-10-11 · 개정 1 (2026-10-11, 12절 참조)
+> 상태: **승인됨** · 승인일 2026-10-11 · 개정 1.5 (2026-10-11, 12절 참조)
+> `[1.5]` 표시는 개정 1.5에서 추가·변경된 내용이다.
 > 이 문서는 구현 전에 합의한 결정만 담는다. 여기 없는 것은 구현하지 않는다. 변경은 사전 보고 후 승인을 받아 이 문서를 먼저 고친다.
 
 ## 1. 목적과 범위
 
 - 프로젝트: 가짜연구소 13기 *Manufacturing AX Fieldbook*. 열간단조 공정의 에너지 효율 문제를 조사하고, KAMP 데이터로 AX 도입 사례(전처리 → 절감 요인 분석 → 솔루션 제안 → 절감 예측)를 만든다.
 - 병행 목표: 서브에이전트 오케스트레이션(Agentic AI)을 실습하고, 프로젝트 관리 대시보드를 다른 프로젝트에도 갈아끼울 수 있게 만든다.
+- `[1.5]` 워크벤치 목표: **Streamlit 화면만으로** 프로젝트 정의 입력 → 에이전트·단계 구성 → 단계 실행·승인까지 진행할 수 있게 한다. 모든 에이전트가 같은 목표와 요구사항을 컨텍스트로 공유한다.
 
 ## 2. 레포와 공개 정책
 
@@ -23,9 +25,9 @@
 
 ## 3. 구조
 
-- **agent-workbench** (재사용): Streamlit 대시보드, 데이터 계약(스키마·검증기), 공통 에이전트 3개, hook, 스킬 3개, 플러그인 매니페스트.
-- **pseudolab-13th** (프로젝트): `CLAUDE.md`(도메인 맥락), 도메인 에이전트 6개, `.workbench/project.yaml`, `src/`, `notebooks/`, `docs/`, `data/`(gitignore).
-- **계약 폴더**: 각 프로젝트의 `.workbench/` (`project.yaml`, `events-YYYY-MM.jsonl`, `reviews/`).
+- **agent-workbench** (재사용): Streamlit 워크벤치(대시보드, `[1.5]` 정의 입력, 확정 사항 응답, 초안 검토, 실행 제어), 데이터 계약(스키마·검증기), 공통 에이전트 3개, hook(기록기, 쓰기 가드, `[1.5]` 단계 가드), 스킬 4개(`[1.5]` `project-bootstrap` 추가), 플러그인 매니페스트.
+- **pseudolab-13th** (프로젝트): `CLAUDE.md`(도메인 맥락), 도메인 에이전트 6개, `.workbench/project.yaml`, `src/`, `notebooks/`, `docs/`, `[1.5]` `docs/context/`(컨텍스트 문서), `data/`(gitignore).
+- **계약 폴더**: 각 프로젝트의 `.workbench/` (`project.yaml`, `events-YYYY-MM.jsonl`, `reviews/`, `[1.5]` `answers.yaml`, `proposal/`, `runs/`).
 - **등록부**: `~/.agent-workbench/workspace.yaml` (프로젝트 id와 경로). 레포에는 `workspace.example.yaml`만 둔다.
 - 데이터 모델은 `workspace > project`까지만. 층·루틴 개념은 두지 않는다.
 
@@ -48,6 +50,8 @@
 - 공통 금지: `data/raw/**`, `.workbench/events*.jsonl`(hook만 기록), `.git/**`.
 - 쓰기 범위가 있는 에이전트도 OS 임시 폴더(세션 scratchpad 포함)에는 쓸 수 있다. 보호 경로 규칙은 그대로다.
 - **hook은 옵트인이다.** 폴더에 `.workbench/project.yaml`이 있을 때만 이벤트 기록기와 쓰기 가드가 동작한다. 없으면 아무것도 하지 않는다(기록, 차단, `.workbench/` 생성 없음).
+- `[1.5]` **단계 가드**(`phase_guard`, `PreToolUse` `Agent`): 호출된 에이전트의 단계에 미확정 `decisions`가 있으면 호출을 거부한다(exit 2). 규칙은 6절. 옵트인과 fail-soft는 다른 hook과 같다.
+- `[1.5]` **사용자 소유 파일**: `docs/context/**`, `.workbench/answers.yaml`, `.workbench/proposal/**`는 어떤 에이전트의 `write_scope`에도 넣지 않는다(쓰기 가드가 서브에이전트의 쓰기를 거부한다). 에이전트는 읽기만 한다. 수정 주체는 사용자(워크벤치 화면 또는 직접 편집)와, 사용자가 내용을 명시해 요청한 메인 세션뿐이다.
 - 모델은 별칭으로 지정한다. 사용량 데이터(7-3)가 쌓이면 근거를 갖고 조정한다.
 - 각 에이전트 명세는 같은 양식을 쓴다: `역할`, `읽는 것`, `남기는 것`, `완료 기준`, `하지 않는 것`, `도구`, `모델`, `쓰기 범위`.
 
@@ -65,11 +69,13 @@
 | `reviewer` | 단계 종료 시 독립 검증 | `reviews/<phase>-<n>.json` | 판정, 지적 목록, 결론마다 반대 증거 1건 이상 |
 | `fieldbook-writer` | 승인된 단계의 챕터 초안 | `docs/fieldbook/NN-*.md` | 수치마다 원본 링크, 승인된 내용만 반영 |
 
-## 5. 스킬 (3개)와 단계 흐름
+## 5. 스킬 (4개 `[1.5]`)와 단계 흐름
 
 - `/project-init`: `.workbench/project.yaml` 생성, 등록부에 프로젝트 추가.
 - `/run-phase <phase>`: 아래 흐름을 메인 세션이 실행.
 - `/weekly-report`: `pm-tracker`가 사용하는 보고서 절차·형식.
+- `[1.5]` `/project-bootstrap`: 컨텍스트 문서를 읽어 단계·에이전트·확정 질문의 **초안**을 `.workbench/proposal/`에 만든다(`draft`). 사용자가 승인하면 `project.yaml`과 `.claude/agents/`에 반영한다(`apply`). 서브에이전트가 아니라 메인 세션이 실행한다.
+- `[1.5]` `/run-phase <phase> check`: 시작 전 점검만 읽기 전용으로 실행한다(상태·이벤트 변경 없음).
 
 ```
 /run-phase
@@ -90,6 +96,27 @@
 | P4 요인 분석·솔루션 제안 | energy-analyst | 단계 종료 |
 | P5 예측·절감 분석 | ml-modeler → savings-simulator | 단계 종료 (외부 가정값 목록을 `reviewer`가 정리해 함께 확인) |
 
+### 시작 전 점검과 컨텍스트 전달 `[1.5]`
+
+- `/run-phase` 시작 시 사전 점검에 **확정 사항**을 포함한다: 단계에 `decisions` 키가 선언되어 있고(`[]`은 "확정할 것 없음"), 모든 항목에 `answers.yaml`의 답이 있어야 한다. 하나라도 어긋나면 상태를 바꾸지 않고 중단한다. 같은 규칙을 단계 가드 hook과 `pm-tracker`(`doing` 전이)가 검사한다.
+- 단계 에이전트와 `reviewer` 프롬프트에는 **컨텍스트 문서 경로**(`context:`에 선언된 것)와 **확정된 답**을 그대로 넣는다. 에이전트는 산출물이 충족하는 `REQ-id`를 적고, 컨텍스트와 충돌하거나 다루지 않는 지점은 추측하지 않고 `미검증`·`확인 불가`로 남긴다.
+- `reviewer`는 범용 점검으로 요구사항 대조(`category: requirements`)와 확정된 답과의 일치(`category: decisions`)를 확인한다. 미확정 상태로 실행된 단계는 `high` 지적이다.
+- 답은 사용자만 쓴다. 메인 세션과 에이전트는 답을 추측하거나 대신 채우지 않는다.
+
+### 프로젝트 시작 흐름 `[1.5]`
+
+```
+화면: 컨텍스트 문서 입력 → docs/context/*
+claude -p /project-bootstrap draft   초안 생성 → .workbench/proposal/ (project.yaml, 에이전트는 건드리지 않음)
+화면: 초안 검토·수정 → 승인
+claude -p /project-bootstrap apply   승인된 초안만 project.yaml, .claude/agents/ 에 반영
+화면: 확정 질문 응답 → 단계 실행·승인
+```
+
+- 초안에는 단계 목록, 에이전트 명세 초안(`tools`, `write_scope`, 완료 기준), 단계별 `deliverables`, 확정 질문, 각 항목이 근거로 삼은 `REQ-id`를 넣는다.
+- `apply`는 초안과 승인 표시가 일치할 때만 실행한다. 초안에 `Bash` 도구나 `data/raw` 접근이 있는 에이전트가 있으면 화면에서 눈에 띄게 표시한다.
+- 컨텍스트가 부족해 초안을 만들 수 없으면 추측하지 않고 부족한 항목을 보고한다.
+
 ## 6. 데이터 계약
 
 ### `project.yaml`
@@ -105,6 +132,10 @@ phases:
     deliverables: [docs/data/data-dictionary.md, ...] # 완료 판단: 파일 존재 + 수정 시각
     gate: phase-end
     tasks: [{id, title, status: todo|doing|done, agent}]
+    decisions:                # [1.5] 선택(run-phase는 필수로 요구). 시작 전 사용자가 확정할 질문. [] = 확정할 것 없음
+      - {id: scope, question: "조사할 공정·설비는?"}
+context:                      # [1.5] 선택. 모든 에이전트가 참고할 컨텍스트 문서
+  - {path: docs/context/goal.md, title: 목표와 범위, agents: [domain-researcher]}   # agents 생략 = 모든 단계 에이전트
 review:                       # 선택. 공통 reviewer가 읽는 프로젝트별 검토 설정
   sources: [docs/research/**] # 선택. 근거 대조를 위해 추가로 읽을 경로(상대 경로 글롭)
   checks:                     # 선택. 공통 기준에 더해 적용할 도메인 점검
@@ -116,6 +147,41 @@ fieldbook:
 - 공통 에이전트(`reviewer`, `fieldbook-writer`)는 범용이며, 프로젝트 고유 내용은 `review`, `fieldbook`에만 둔다. 생략하면 공통 기준만 적용한다.
 - 상태의 단일 기록자는 `pm-tracker`. 다른 에이전트는 이벤트만 남긴다.
 - 태스크는 얇게: 담당자·마감·우선순위 없음.
+
+### 컨텍스트 문서 `[1.5]`
+
+에이전트들이 같은 목표를 두고 일하도록 하는 사용자 소유 문서. 요구사항 관리 도구가 아니라 **참고 문서 묶음**이다. 경로는 `docs/context/`, 형식은 마크다운, 목록은 `project.yaml`의 `context:`.
+
+| 문서 | 내용 |
+|---|---|
+| `goal.md` | 목표, 성공 기준, 범위와 비범위 |
+| `requirements.md` | 요구사항·기능 정의. 항목마다 안정적인 ID (`- REQ-001: ...`) |
+| `constraints.md` | 데이터·공개 정책, 도구·예산·일정 제약 |
+| `glossary.md` | 도메인 용어와 약어 |
+| `inputs.md` | 이미 있는 자료와 데이터의 위치, 이용 조건 |
+
+- 우선순위, 담당자, 마감, 변경 이력 필드는 두지 않는다(9절). 변경 이력은 git이 남긴다.
+- 공개 레포에 커밋되므로 개인정보, 로컬 절대경로, 비공개 자료를 넣지 않는다. 푸시 전 점검이 같은 규칙을 검사한다.
+- `REQ-id`는 삭제하지 않고 폐기 표시만 한다(산출물이 인용하기 때문).
+
+### `answers.yaml` `[1.5]`
+
+확정 질문의 답을 담는 사용자 소유 파일. `pm-tracker`가 쓰는 `project.yaml`과 분리해 단일 기록자 규칙과 쓰기 충돌을 피한다.
+
+```yaml
+answers:
+  p1-research:
+    scope: "가열로와 프레스, 전력만. 보조 설비는 제외"
+```
+
+- 질문(`decisions[].id`, `question`)은 `project.yaml`, 답은 `answers.yaml`이다. 답이 없거나 공백이면 **미확정**이다.
+- `answers.yaml`에 있지만 질문이 없는 키는 검증 경고, 질문이 있는데 답이 없는 것은 오류가 아니라 미확정이다.
+
+### `.workbench/proposal/`, `.workbench/runs/` `[1.5]`
+
+- `proposal/`: `project-bootstrap draft`의 결과(`proposal.yaml`, `agents/*.md`, `summary.md`). 실제 구성에는 반영되지 않은 임시 파일이며 `apply` 후에도 남긴다. gitignore 대상.
+- `runs/`: 화면이 띄운 실행의 상태(`<run-id>.json`: 명령, 단계, 시작·종료 시각, 비용, 결과)와 진행 로그. gitignore 대상. 프롬프트·응답 원문은 저장하지 않고 이벤트와 같은 마스킹 규칙(200자, 절대경로 마스킹)을 적용한 요약만 둔다.
+- 활성 실행의 잠금은 `.workbench/runs/active.lock`이다.
 
 ### `events-YYYY-MM.jsonl` (추가 전용, 삭제 안 함)
 
@@ -159,15 +225,30 @@ fieldbook:
 
 - **Streamlit**, 로컬 전용. 실행: 등록부의 프로젝트 목록에서 선택.
 - 화면: 개요(단계 진행판, "내가 해야 할 일"=`review` 상태), 에이전트 타임라인(정체 표시), 산출물 목록, 리뷰 현황, 운영 지표(소요 시간, 승인 대기, 재작업, 사용량), KPI 카드(`metrics.json`).
+- `[1.5]` 추가 화면: **프로젝트 정의**(컨텍스트 문서 편집), **확정 사항**(질문 응답), **초안 검토**(`project-bootstrap` 초안 확인·수정·승인), **실행**(단계 실행, 승인, 수정 요청, 진행 상황, 비용).
+- `[1.5]` **쓰기 범위**(개정 1의 "읽기 전용"을 대체): 대시보드가 직접 쓰는 것은 `docs/context/**`, `.workbench/answers.yaml`, `.workbench/proposal/`의 승인 표시, `.workbench/runs/`뿐이다. 단계 상태, 이벤트, 리뷰, 에이전트 명세, `project.yaml`은 직접 쓰지 않고 `claude -p`로 실행한 스킬과 에이전트가 쓴다. 파일은 임시 파일에 쓴 뒤 교체하고, 활성 실행이 있으면 편집을 막는다.
+
+### 실행 제어 `[1.5]`
+
+- 대시보드는 `claude -p`를 로컬 백그라운드 프로세스로 실행한다: `/agent-workbench:run-phase <phase>`, `... check`, `... approve`, `... revise <reason>`, `... revise confirm`, `/agent-workbench:project-bootstrap draft|apply`. 실행 상태는 `runs/`에 파일로 남기고 화면은 이를 주기적으로 읽는다.
+- 한 번에 한 건만 실행한다(`doing` 최대 1개 규칙과 같다). 실행 중에는 편집과 새 실행을 막는다.
+- **승인은 사용자가 버튼을 직접 눌렀을 때만** 실행한다. `approve`와 `revise confirm`은 확인 단계를 한 번 더 거친다. 화면은 대신 승인하지 않는다.
+- 권한: 권한 우회(`--dangerously-skip-permissions`)는 쓰지 않는다. 실행마다 대상 단계 에이전트 명세의 `tools`에서 허용 목록(`--allowedTools`)을 만들고, 실행당 비용 상한(`--max-budget-usd`)을 반드시 지정한다. 상한 값은 사용자가 화면에서 정하며 기본값은 실측 후 이 문서에 확정한다(11절 8).
+- 실행 중인 프로세스를 중단할 수 있다. 중단되면 단계는 `doing`으로 남고 `run-phase`의 이어서 실행으로 재개한다.
+- 비대화형 실행은 사용자에게 되묻지 못한다. 명세가 부족하면 멈추고 사유를 보고하며, 화면은 그 보고를 그대로 보여 준다.
 - 운영 지표(오케스트레이션)와 프로젝트 지표(모델 정확도, 절감량)를 구분한다.
 
 ## 9. 범위에서 제외한 것
 
-Notion·Slack 등 MCP 연동, 픽셀 오피스형 시각화, 층·루틴 같은 비프로젝트 단위, 정적 스냅샷 공유, 프로젝트 레지스트리 UI 편집 기능, 풀 PM 모델(담당자·마감·우선순위). 실제 필요가 생길 때 별도 결정으로 다시 연다.
+Notion·Slack 등 MCP 연동, 픽셀 오피스형 시각화, 층·루틴 같은 비프로젝트 단위, 정적 스냅샷 공유, 프로젝트 레지스트리 UI 편집 기능, 풀 PM 모델(담당자·마감·우선순위). 실제 필요가 생길 때 별도 결정으로 다시 연다. `[1.5]` 추가 제외: 요구사항의 우선순위·담당·마감·변경 이력 관리, 원격·다중 사용자 접근, 대시보드에서 단계 상태·이벤트·리뷰를 직접 편집하는 기능.
 
 ## 10. 알려진 한계
 
 - **쓰기 범위 강제는 `Write`/`Edit`/`NotebookEdit`에 대해서만 완전하다.** (`Bash`의 알려진 사각지대 예: `cd data/raw && rm x`, `find ... -delete`, `git clean -fdx`, `python -c "os.remove(...)"`) `Bash`가 있는 에이전트(`data-engineer`, `energy-analyst`, `ml-modeler`, `savings-simulator`)는 셸로 경로 제한을 우회할 수 있다. 보완책: `Bash` 호출에서 보호 경로(`data/raw`, `.workbench/events`, `.git`)를 문자열로 감지해 차단하는 best-effort hook, 그리고 `reviewer`의 변경 파일 점검. `reviewer`에는 `Bash`를 주지 않는다.
+- `[1.5]` **화면의 실행 버튼은 로컬 코드 실행 권한이다.** `claude -p`가 사용자 계정의 권한으로 도구를 쓴다. 대시보드는 `127.0.0.1`에만 열고 다른 호스트에 노출하지 않는다. 허용 목록은 에이전트 명세의 `tools` 수준이라 `Bash`가 있는 에이전트는 경로 제한을 우회할 수 있다(위 항목과 같다).
+- `[1.5]` 비용은 실행당 상한으로만 통제한다. 점검 한 번에도 비용이 든다(실측 $0.28, 11절 7). 터미널에서 직접 연 세션과 화면의 실행이 동시에 같은 프로젝트를 쓰는 것은 막지 못한다(잠금은 화면 실행끼리만).
+- `[1.5]` 진행 표시는 `claude -p`의 출력 형식에 의존해 깨질 수 있다. 실패하면 이벤트 로그(hook)가 진행의 기준이다.
+- `[1.5]` `project-bootstrap` 초안은 모델이 만든 명세 초안이다. 에이전트의 `tools`와 `write_scope`는 보안 경계이므로 사용자가 검토하고 승인해야 반영된다. 초안의 품질은 컨텍스트 문서의 품질에 달려 있다.
 - 표본이 작다(사용자 1명, 에이전트 9개). 운영 지표는 기술 통계 수준이다.
 - `usage` 추출은 트랜스크립트 형식에 의존해 깨질 수 있다. 실패는 `null`로 두고 핵심 스키마에는 영향이 없게 한다.
 
@@ -181,6 +262,8 @@ Notion·Slack 등 MCP 연동, 픽셀 오피스형 시각화, 층·루틴 같은 
 | 4 | 플러그인 구조와 소비 방식 | **부분 확인.** `claude plugin validate`가 마켓플레이스와 `plugin.json`을 통과시켰고, `--plugin-dir`로 로드한 세션에서 `/agent-workbench:run-phase`, `agent-workbench:*` 에이전트, hook이 모두 동작했다. **마켓플레이스 경유 영구 설치는 시험하지 않았다** | 설치 문서(README)는 `--plugin-dir`을 검증된 방법으로, 마켓플레이스 설치를 미검증으로 표기한다 |
 | 5 | `reviews/` 커밋 정책 | 미정 | 사용자 결정 |
 | 6 | `phase` 귀속 | **문제 확인 후 해결(12-1 A안).** 승인 흐름에서 단계가 `doing`을 벗어난 뒤 기록되는 이벤트의 `phase`가 `null`이 되었다 | 파생 규칙에 `review` 단계 폴백과 대시보드 추정 귀속을 추가했다(12절 1.2) |
+| 7 | `claude -p`로 스킬 실행 (2026-10-11 실측) | **확인.** `--plugin-dir`로 플러그인과 스킬이 로드되고 `run-phase <phase> check`가 끝까지 실행됐다. 약 25초, $0.28(Opus). `--output-format json`으로 결과·비용·세션 id를 받는다. 허용하지 않은 도구는 조용히 거부되어 점검 일부가 "확인 불가"로 보고됐다 | 허용 목록 설계가 필수다(8절 실행 제어) |
+| 8 | 실제 단계 한 개를 화면 실행으로 완주 | **미확인.** `stream-json` 진행 파싱, 허용 목록의 충분성, `Bash(emit)` 패턴 허용, 실행당 비용 상한의 기본값 | 구현 단계에서 확인하고 결과를 이 표에 반영한다 |
 
 로컬 개발 중에는 `claude --plugin-dir <agent-workbench 경로>`로 플러그인을 로드한다(세션 한정, 설정 변경 없음).
 
@@ -197,3 +280,8 @@ Notion·Slack 등 MCP 연동, 픽셀 오피스형 시각화, 층·루틴 같은 
 | 1.3 | 2026-10-11 | hook을 옵트인으로 변경: `.workbench/project.yaml`이 있는 폴더에서만 기록기·가드 동작 | 플러그인을 켠 세션이 workbench가 아닌 폴더에서도 `.workbench/`를 만들고 `write_scope` 없는 에이전트의 쓰기를 막는 문제(재사용 시 영향) |
 | 1.4 | 2026-10-11 | `project.yaml`에 선택 항목 `review`(`sources`, `checks`)와 `fieldbook`(`title`) 추가. 공통 `reviewer`·`fieldbook-writer`를 범용으로 변경하고 프로젝트 고유 점검은 이 항목으로 이동 | 공통 에이전트에 이 프로젝트 전용 내용이 들어 있어 다른 프로젝트에 쓸 수 없었다. 플러그인 이름으로 호출되어 프로젝트 파일로 대체할 수도 없었다 |
 | 1.4 | 2026-10-11 | 이름이 빈 에이전트(Claude Code 내부 보조 에이전트)의 이벤트는 기록하지 않음 (버그 수정) | 라이브 세션에서 빈 `agent`의 `agent_stop`이 시작 없이 쌓여 계약 검증에 실패했다. 명세는 `agent`를 비어 있지 않은 문자열로 정한다 |
+| 1.5 | 2026-10-11 | **시작 전 확정 사항**: 단계 `decisions`(질문)와 `answers.yaml`(답), 미확정이면 시작 불가. 점검 지점 3곳(`run-phase`, 단계 가드 hook, `pm-tracker`) | 단계를 무작정 시작하면 범위·기준을 추측으로 채우게 된다 (P1을 확정 없이 시작하려던 사례) |
+| 1.5 | 2026-10-11 | **컨텍스트 문서** 5종(`docs/context/`)과 `project.yaml`의 `context:`. 에이전트 프롬프트에 경로 전달, `reviewer`의 요구사항 대조 | 모든 에이전트가 같은 목표를 두고 구현하게 한다 |
+| 1.5 | 2026-10-11 | 스킬 3개 → 4개(`project-bootstrap`), 초안 → 사용자 승인 → 반영 흐름 | 프로젝트 정의에서 단계·에이전트를 만들되, 보안 경계인 에이전트 명세는 사용자 승인 후에만 반영한다 |
+| 1.5 | 2026-10-11 | 대시보드를 읽기 전용에서 **사용자 소유 내용 쓰기 + 실행 제어**로 변경 (8절). 단계 상태·이벤트·리뷰·에이전트 명세는 직접 쓰지 않음 | 화면만으로 프로젝트를 진행하는 것이 목표다. 상태의 단일 기록자 규칙은 유지한다 |
+| 1.5 | 2026-10-11 | 9절 제외 목록과 10절 알려진 한계, 11절 검증 항목 7·8 추가 | 로컬 실행 권한, 비용, 미검증 항목을 명시한다 |
