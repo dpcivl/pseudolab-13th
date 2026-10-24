@@ -57,4 +57,4 @@ KAMP 데이터는 이 레포에 포함되어 있지 않다. 직접 내려받아 
 
 ## 문서
 
-- [docs/DECISIONS.md](docs/DECISIONS.md): 목적, 에이전트, 단계 흐름, 데이터 계약, 운영 규칙
+- [docs/DECISIONS.md](docs/DECISIONS.md): 이 프로젝트의 목적, 공개·데이터 정책, 도메인 에이전트, 단계. 도구(워크벤치)의 설계는 agent-workbench의 `docs/DECISIONS.md`

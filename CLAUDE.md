@@ -25,7 +25,7 @@ results/<phase-id>/       지표·시나리오 결과 (metrics.json은 p5만)
 
 - 오케스트레이터는 메인 세션이다. 서브에이전트는 다른 서브에이전트를 호출하지 못한다.
 - 도메인 에이전트 6개는 이 레포의 `.claude/agents/`에 있다. 공통 에이전트 3개(`pm-tracker`, `reviewer`, `fieldbook-writer`)와 스킬·hook은 `agent-workbench` 플러그인이 제공한다.
-- 에이전트별 모델·도구·쓰기 범위·완료 기준: DECISIONS 섹션 4.
+- 에이전트별 모델·도구·쓰기 범위·완료 기준: DECISIONS 섹션 3.
 - 단계: p1-research → p2-ax-design → p3-data → p4-analysis → p5-forecast. 단계별 에이전트와 승인 지점: DECISIONS 섹션 5, 상태는 `.workbench/project.yaml`.
 - P1의 승인 지점은 **데이터셋 선택**이다. 사용자가 후보 중 골라 KAMP에서 직접 내려받아 `data/raw`에 둔다.
 
@@ -37,7 +37,7 @@ results/<phase-id>/       지표·시나리오 결과 (metrics.json은 p5만)
 
 흐름: 상태 doing → 단계 에이전트 실행 → `reviewer` 검증 → 상태 review → 사용자 승인 → done → 챕터 초안. 상세는 DECISIONS 섹션 5.
 
-## 운영 규칙 (DECISIONS 섹션 7)
+## 운영 규칙 (agent-workbench `docs/DECISIONS.md` 섹션 7)
 
 1. 보고 순서: 결론·추천 → 근거 → 되돌릴 수 있는지. 결정 요청은 한 번에 3개 이하, 선택지도 3개 이하. 어조는 건조하고 직접적으로.
 2. 승인된 명세 안에서는 중간 확인 없이 진행한다. 사용자는 승인 지점에서만 호출된다. 명세·범위·스키마·공개 관련 변경은 사전 보고 후 승인을 받고, `docs/DECISIONS.md`를 먼저 고친다.
@@ -69,6 +69,6 @@ results/<phase-id>/       지표·시나리오 결과 (metrics.json은 p5만)
 
 ## 에이전트 작업 시 유의
 
-- 쓰기 범위는 에이전트 파일의 `write_scope`와 DECISIONS 섹션 4를 따른다. `Bash`는 경로 제한을 강제하지 못하므로 `data/raw`, `.workbench/events*`, `.git`에는 명령으로도 접근하지 않는다 (DECISIONS 섹션 10).
+- 쓰기 범위는 에이전트 파일의 `write_scope`와 DECISIONS 섹션 3를 따른다. `Bash`는 경로 제한을 강제하지 못하므로 `data/raw`, `.workbench/events*`, `.git`에는 명령으로도 접근하지 않는다 (DECISIONS 섹션 10).
 - 단계 산출물의 파일 경로는 `.workbench/project.yaml`의 `deliverables`와 일치시킨다.
 - KAMP 데이터셋의 변수·단위·기간을 추측해서 쓰지 않는다. 확인된 것만 쓰고 나머지는 `미검증`으로 표시한다.
