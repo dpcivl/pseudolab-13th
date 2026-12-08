@@ -1,55 +1,41 @@
-# DECISIONS — Manufacturing AX Fieldbook
+# DECISIONS — Manufacturing AX Fieldbook (개인 학습 기록)
 
-> 이 문서는 **이 프로젝트(가짜연구소 13기)에 고유한 결정**만 담는다. 워크벤치 도구 자체(대시보드, 파이프라인, 온보딩, 계약, hook, 스킬, 개정 이력)의 설계는 `agent-workbench`의 `docs/DECISIONS.md`가 가진다(2026-10-24 이관). 이전 판의 전체 내용은 git 이력에 있다.
+> 2026-12-06 재시작. 이전 방향(열간단조 에너지 절감을 KAMP 데이터로 분석, `agent-workbench`로 단계 실행)은 접었다. 이전 내용은 git 태그 `archive/kamp-hot-forging`에 있다.
 
 ## 1. 목적과 범위
 
-- 프로젝트: 가짜연구소 13기 *Manufacturing AX Fieldbook*. 열간단조 공정의 에너지 효율 문제를 조사하고, KAMP 데이터로 AX 도입 사례(전처리 → 절감 요인 분석 → 솔루션 제안 → 절감 예측)를 만든다.
-- 병행 목표: 서브에이전트 오케스트레이션(Agentic AI)을 실습한다. 대시보드와 에이전트 도구는 `agent-workbench`를 쓴다.
+- 가짜연구소 13기 스터디 *Manufacturing AX Fieldbook*에 참여하며 내 학습 기록과 내 AX Case를 이 저장소에 남긴다.
+- 스터디는 제조업과 AI를 함께 공부하며 실제 제조 현장의 문제를 AI 관점에서 다시 본다. 18주 진행.
+- 매 주제는 다음 흐름으로 정리한다: **현장에서 어떤 문제가 생기는가 → 기존에는 어떻게 해결하는가 → AI를 적용하면 무엇이 달라질 수 있는가 → 실제 적용하려면 무엇이 필요한가**.
+- 이 저장소는 개인 기록이다. 스터디 공동 Fieldbook은 따로 두고, 여기서 정리한 것 중 공개 가능한 것을 거기에 기여한다.
+- KAMP 데이터 분석은 범위에서 뺀다.
 
-## 2. 레포와 공개 정책
+## 2. 학습 순서
+
+학습 목표 순서대로 진행한다.
+
+| 순서 | 학습 목표 | 다루는 것 | 상태 |
+|---|---|---|---|
+| 1 | 제조업을 AI 관점에서 이해하기 | 생산·품질·설비·물류·문서·의사결정 등 주요 업무가 어떻게 이루어지는지, AI가 개입할 수 있는 지점 | 시작 전 |
+| 2 | 제조 AX의 핵심 기술을 실제 문제와 연결하기 | LLM, RAG, Vision AI, 시계열 데이터, AI Agent, Workflow Automation을 제조 문제와 연결 | 시작 전 |
+| 3 | 실제 AX 사례를 분석하는 눈 만들기 | 국내외 사례마다 해결한 문제, 필요했던 데이터, AI의 실제 역할, PoC와 실제 도입의 차이, 비용 대비 효과 | 시작 전 |
+| 4 | 나만의 Manufacturing AX Case 만들기 | 제조 문제 하나 이상을 Problem → Current Process → AX Opportunity → Proposed Solution → Expected Impact로 정리 | 시작 전 |
+| 5 | 공동 Manufacturing AX Fieldbook 만들기 | 18주 동안 정리한 사례와 인사이트 중 공개 가능한 것을 공동 자료에 기여 | 시작 전 |
+
+- 단계별로 무엇을 어떤 파일로 남길지는 그 단계를 시작할 때 정해서 이 표에 적는다.
+
+## 3. 공개와 기록 원칙
 
 | 항목 | 결정 |
 |---|---|
-| 레포 | `pseudolab-13th`(이 프로젝트), 도구는 `agent-workbench`. 로컬은 `~/dev/` 아래 형제 폴더 |
-| 소유자·공개 | `dpcivl` 개인 계정, **Public** |
-| 라이선스 | MIT |
-| 데이터 | KAMP 원본·가공 데이터는 **커밋하지 않는다** (`data/` gitignore). README에 다운로드 안내만 둔다 |
-| 개인 자료 | 레포에 개인 평가·성향 자료나 그 해석을 넣지 않는다 |
+| 저장소 | `dpcivl/pseudolab-13th`, **Public** |
+| 라이선스 | MIT (이 저장소의 글과 코드) |
+| 현장 사례 | 회사와 개인이 특정되지 않게 추상화해서 쓴다 |
+| 출처 | 사실 주장에는 출처(URL)와 접근일을 붙인다. 확인하지 못한 수치는 `미검증`으로 표시한다 |
+| 다른 참여자의 자료 | 발표 자료·글을 본인 동의 없이 옮겨 싣지 않는다 |
+| 개인 자료 | 개인 평가·성향 자료나 그 해석을 넣지 않는다 |
 
-## 3. 도메인 에이전트 (6개)
+## 4. 도구
 
-공통 에이전트(`pm-tracker`, `reviewer`, `fieldbook-writer`)와 hook·쓰기 가드 규칙은 워크벤치 문서를 따른다.
-
-| 에이전트 | 모델 | 도구 | 쓰기 범위 |
-|---|---|---|---|
-| `domain-researcher` | sonnet | Read, Write, Glob, Grep, WebSearch, WebFetch | `docs/research/**` |
-| `ax-strategist` | opus | Read, Write, Glob, Grep | `docs/ax/**` |
-| `data-engineer` | sonnet | Read, Write, Edit, Bash, Glob, Grep | `src/pipeline/**`, `data/processed/**`, `docs/data/**` |
-| `energy-analyst` | opus | Read, Write, Edit, Bash, NotebookEdit, Glob, Grep | `notebooks/**`, `docs/analysis/**` |
-| `ml-modeler` | opus | Read, Write, Edit, Bash, NotebookEdit, Glob, Grep | `src/models/**`, `models/**`, `docs/models/**`, `results/**` |
-| `savings-simulator` | sonnet | Read, Write, Edit, Bash, Glob, Grep | `docs/simulation/**`, `results/**` |
-
-### 에이전트별 역할·산출물·완료 기준
-
-| 에이전트 | 하는 일 | 남기는 것 | 완료 기준 |
-|---|---|---|---|
-| `domain-researcher` | 열간단조 에너지 소비 구조·손실 요인 조사, KAMP 후보 데이터셋 정리 | `docs/research/*.md`, `kamp-candidates.md` | 모든 주장에 출처·접근일, 후보 3개 이상 비교표 |
-| `ax-strategist` | AX 유스케이스 후보, 우선순위, KPI, 데이터 요구사항 | `docs/ax/use-cases.md`, `kpi.md` | 유스케이스별 필요 데이터·기대효과·리스크, 선택 근거 |
-| `data-engineer` | 원본을 재현 가능한 파이프라인으로 정제 | `src/pipeline/*`, `data/processed/*`, 데이터 사전, 품질 리포트 | 재실행 시 동일 출력, 행 수 변화 로그 |
-| `energy-analyst` | 절감 요인 분석, 솔루션 후보 제안 | 노트북, `factors.md`, `solution-proposals.md` | 효과 크기·불확실성 표기, 상관/인과 구분, 반대 증거 |
-| `ml-modeler` | 에너지 소비 예측 모델 | `src/models/*`, 모델 카드, `metrics.json` | 베이스라인 대비 개선, 시간순 분할, 누수 점검 통과 |
-| `savings-simulator` | 솔루션 적용 시 kWh·비용·CO₂ 절감 예측, 민감도 | `docs/simulation/*`, 시나리오 결과, `metrics.json` | 가정 표(전력 단가·배출계수와 출처), 구간 추정, 민감도 |
-
-## 4. 단계와 승인 지점
-
-| 단계 | 에이전트 | 승인 지점 |
-|---|---|---|
-| P1 조사 | domain-researcher | **데이터셋 선택**(사용자가 후보 중 선택·다운로드) |
-| P2 AX 도입 설계 | ax-strategist | 단계 종료 |
-| P3 데이터 전처리 | data-engineer | 단계 종료 |
-| P4 요인 분석·솔루션 제안 | energy-analyst | 단계 종료 |
-| P5 예측·절감 분석 | ml-modeler → savings-simulator | 단계 종료 (외부 가정값 목록을 `reviewer`가 정리해 함께 확인) |
-
-- `p3-data` 단계는 `data/raw/`가 있어야 시작할 수 있으므로 `phases[].requires_data: true`를 적어야 한다(워크벤치 개정 1.9). 이 도구는 프로젝트 파일을 대신 고치지 않는다.
-- 단계 흐름, `project.yaml` 형식, 컨텍스트 문서, 승인과 실행 제어는 워크벤치 문서를 따른다.
+- 작업 관리는 hi-harness 흐름(Notion 업무 보드 카드로 시작하고, "완료"라고 하면 커밋)을 따른다.
+- `agent-workbench`는 쓰지 않는다. 도메인 에이전트 6개, `.workbench/project.yaml`, `data/` 안내를 지웠다.

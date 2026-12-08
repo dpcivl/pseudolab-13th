@@ -1,60 +1,35 @@
-# Manufacturing AX Fieldbook
+# Manufacturing AX Fieldbook — 개인 학습 기록
 
-가짜연구소 13기 프로젝트. 열간단조 공정의 에너지 효율 문제를 조사하고, [KAMP](https://www.kamp-ai.kr)(KAMP 인공지능 제조 플랫폼) 데이터로 AX(AI Transformation) 도입 사례를 만든다.
+가짜연구소 13기 스터디 *Manufacturing AX Fieldbook*에 참여하며 남기는 개인 기록입니다.
 
-## 무엇을, 왜
+생성형 AI와 AI Agent 이야기는 넘쳐나지만, 제조 현장에서 AI가 실제로 어떻게 쓰이는지 이해하기는 어렵습니다. 제조업은 생산, 품질, 설비, 물류, 구매, 문서, 작업자 경험이 얽혀 있어서 좋은 모델 하나로 풀리지 않습니다. 이 스터디는 제조업과 AI를 함께 공부하며 현장의 문제를 AI 관점에서 다시 봅니다.
 
-- 무엇을: 열간단조 에너지 소비 구조 조사 → AX 유스케이스 설계 → 데이터 전처리 → 절감 요인 분석과 솔루션 제안 → 에너지 예측과 절감 효과 추정.
-- 왜: 제조 현장의 에너지 효율 개선을 데이터로 따져 보는 과정을 재현 가능한 형태로 기록한다. 병행 목표는 서브에이전트 오케스트레이션을 실습하고, 프로젝트 관리 도구를 다른 프로젝트에도 쓸 수 있게 만드는 것이다.
+주제마다 다음 흐름으로 정리합니다.
+
+> 현장에서 어떤 문제가 생기는가 → 기존에는 어떻게 해결하는가 → AI를 적용하면 무엇이 달라질 수 있는가 → 실제 적용하려면 무엇이 필요한가
+
+## 학습 순서
+
+1. 제조업을 AI 관점에서 이해하기
+2. 제조 AX의 핵심 기술(LLM, RAG, Vision AI, 시계열 데이터, AI Agent, Workflow Automation)을 실제 문제와 연결하기
+3. 국내외 제조 AX 사례를 분석하는 눈 만들기
+4. 나만의 Manufacturing AX Case 만들기 (Problem → Current Process → AX Opportunity → Proposed Solution → Expected Impact)
+5. 공동 Manufacturing AX Fieldbook에 기여하기
 
 ## 현재 상태
 
-시작 단계다. 아직 분석 결과나 수치는 없다. 단계별 진행은 `.workbench/project.yaml`에 기록된다.
+1단계를 시작하기 전입니다.
 
-## 구조
+## 기록 원칙
 
-```
-docs/DECISIONS.md     프로젝트 결정 사항 (명세)
-docs/                 단계별 문서 (research, ax, data, analysis, models, simulation, fieldbook)
-src/                  파이프라인과 모델 코드
-notebooks/            분석 노트북
-data/                 데이터 위치 (커밋하지 않음, data/README.md 참고)
-.claude/agents/       도메인 에이전트 6개
-.workbench/           프로젝트 단계·태스크 정의 (project.yaml)
-CLAUDE.md             Claude Code용 프로젝트 맥락
-```
-
-## 에이전트 워크플로 요약
-
-1. 단계는 5개다: 조사, AX 도입 설계, 데이터 전처리, 요인 분석·솔루션 제안, 예측·절감 분석.
-2. 단계마다 담당 서브에이전트가 정해져 있고, 메인 세션이 오케스트레이터 역할을 한다.
-3. 에이전트는 승인된 명세(`docs/DECISIONS.md`) 안에서 중간 확인 없이 일한다.
-4. 에이전트마다 쓸 수 있는 경로(쓰기 범위)와 완료 기준이 정해져 있다.
-5. 단계가 끝나면 독립 검토 에이전트가 결론마다 반대 증거를 붙여 검증한다.
-6. 사람은 승인 지점에서만 개입한다. 첫 승인 지점은 데이터셋 선택이다.
-7. 요인 해석과 솔루션 판단은 사람이 한다. 에이전트는 근거와 초안을 제공한다.
-8. 상태는 `.workbench/project.yaml`에, 실행 이벤트는 로컬 로그에 기록된다 (로그는 커밋하지 않는다).
-9. 공통 에이전트·대시보드·스킬은 별도 레포 [`agent-workbench`](https://github.com/dpcivl/agent-workbench)의 플러그인으로 제공된다.
-10. 단계 실행은 `/agent-workbench:run-phase <phase-id>`로 시작한다.
-
-플러그인은 `agent-workbench`를 내려받은 뒤 이 레포 폴더에서 `claude --plugin-dir <agent-workbench 경로>`로 세션을 열어 로드한다 (세션 한정, 설정을 바꾸지 않는다). 마켓플레이스 설치는 아직 검증하지 않았다.
-
-처음 쓰는 경우의 단계별 안내(설치부터 P1 실행, 승인, 대시보드까지)는 [agent-workbench README](https://github.com/dpcivl/agent-workbench#따라-하기-pseudolab-13th에서-쓰기)를 따라 하면 된다.
-
-## 데이터 재현 방법
-
-KAMP 데이터는 이 레포에 포함되어 있지 않다. 직접 내려받아 사용한다.
-
-1. KAMP에서 사용할 데이터셋을 직접 내려받는다. 이용 조건을 먼저 확인한다.
-2. 압축을 풀어 `data/raw/` 아래에 둔다 (원본 파일은 수정하지 않는다).
-3. 전처리 파이프라인(`src/pipeline/`, P3 이후 제공)을 실행해 `data/processed/`를 만든다.
-
-자세한 안내는 [data/README.md](data/README.md)를 본다.
-
-## 라이선스
-
-[MIT](LICENSE). 단, KAMP 데이터에는 이 라이선스가 적용되지 않으며 KAMP의 이용 조건을 따른다.
+- 현장 사례는 회사와 개인이 특정되지 않게 추상화합니다.
+- 사실 주장에는 출처와 접근일을 붙이고, 확인하지 못한 수치는 `미검증`으로 표시합니다.
 
 ## 문서
 
-- [docs/DECISIONS.md](docs/DECISIONS.md): 이 프로젝트의 목적, 공개·데이터 정책, 도메인 에이전트, 단계. 도구(워크벤치)의 설계는 agent-workbench의 `docs/DECISIONS.md`
+- [docs/DECISIONS.md](docs/DECISIONS.md): 목적과 범위, 학습 순서, 공개 원칙
+- [GLOSSARY.md](GLOSSARY.md): 이 기록에서 쓰는 용어
+
+## 라이선스
+
+[MIT](LICENSE)
