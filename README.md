@@ -29,6 +29,7 @@
 
 - [docs/DECISIONS.md](docs/DECISIONS.md): 목적과 범위, 학습 순서, 공개 원칙
 - [GLOSSARY.md](GLOSSARY.md): 이 기록에서 쓰는 용어
+- [blog/01-hot-forging-field-problems.md](blog/01-hot-forging-field-problems.md): 열간 자유단조 현장에서는 어떤 문제가 생기는가 (열간단조 글 첫 편)
 
 ## 라이선스
 
